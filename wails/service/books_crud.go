@@ -77,7 +77,7 @@ func (s *Service) UpdateBook(req model.UpdateBookRequest) (model.Book, error) {
 	}
 
 	if delta := existing.CurrentProgress - prevProgress; delta > 0 {
-		date := time.Now().Local().Format("2006-01-02")
+		date := time.Now().Local().Format(dateLayout)
 		// Best-effort: session recording failure doesn't block the update.
 		_ = s.Store.UpsertReadingSession(existing.ID, date, delta)
 	}
@@ -85,18 +85,25 @@ func (s *Service) UpdateBook(req model.UpdateBookRequest) (model.Book, error) {
 	return existing, nil
 }
 
-// MarkBookComplete sets current_progress to total_progress and stamps
-// completed_at with the current time.
+// MarkBookComplete sets current_progress to total_progress, stamps
+// completed_at with the current time, and logs the skipped progress as
+// today's reading.
 func (s *Service) MarkBookComplete(id string) (model.Book, error) {
 	b, err := s.Store.GetBook(id)
 	if err != nil {
 		return model.Book{}, err
 	}
+	skipped := b.TotalProgress - b.CurrentProgress
 	b.CurrentProgress = b.TotalProgress
 	ts := nowRFC3339()
 	b.CompletedAt = &ts
 	if err := s.Store.UpdateBook(b); err != nil {
 		return model.Book{}, err
+	}
+	if skipped > 0 {
+		date := time.Now().Local().Format(dateLayout)
+		// Best-effort: session recording failure doesn't block completion.
+		_ = s.Store.UpsertReadingSession(b.ID, date, skipped)
 	}
 	return b, nil
 }

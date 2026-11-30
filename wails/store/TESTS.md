@@ -31,3 +31,6 @@
 - **TestSetDailyGoal_ConcurrentSavesToFileAllSucceed**: Twenty goal saves fired at once against a file-backed DB all succeed, waiting their turn instead of failing with "database is locked" (the Reading tab saves every book's default goal at once on load).
 - **TestGetSettings_DefaultLocationStep**: A fresh database reports the default location step (100).
 - **TestUpdateSettings_PersistsLocationStep**: A saved location step survives a reload, and a later hours-only save from a reloaded row does not reset it.
+- **TestListStatsSessions**: Returns sessions inclusive of both range ends, ordered by date then title, with each book's title/unit and percent of the book read (0 when total is 0); an empty range yields a non-nil empty slice.
+- **TestListCompletionTimestamps**: Returns completed_at only for completed books, leaving out books still in progress.
+- **TestEarliestSessionDate**: Reports no date for an empty history and the oldest session date once sessions exist.

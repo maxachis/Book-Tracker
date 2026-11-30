@@ -5,6 +5,7 @@
   import ActiveBooks from "./views/ActiveBooks.svelte";
   import CompletedBooks from "./views/CompletedBooks.svelte";
   import Today from "./views/Today.svelte";
+  import Stats from "./views/Stats.svelte";
   import Settings from "./views/Settings.svelte";
   import ImportExport from "./views/ImportExport.svelte";
 
@@ -43,6 +44,8 @@
       <CompletedBooks />
     {:else if appState.currentView === "today"}
       <Today />
+    {:else if appState.currentView === "stats"}
+      <Stats />
     {:else if appState.currentView === "settings"}
       <Settings />
     {:else if appState.currentView === "import-export"}

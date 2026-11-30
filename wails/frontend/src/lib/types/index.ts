@@ -61,7 +61,7 @@ export interface SortOption<F extends string = SortField> {
   label: string;
 }
 
-export type View = "active" | "completed" | "today" | "settings" | "import-export";
+export type View = "active" | "completed" | "today" | "stats" | "settings" | "import-export";
 
 export interface BookSessionSummary {
   book_id: string;
@@ -73,6 +73,25 @@ export interface BookSessionSummary {
 export interface DailyReadingSummary {
   date: string;
   books: BookSessionSummary[];
+}
+
+export interface StatsSession {
+  date: string;
+  book_id: string;
+  title: string;
+  progress_type: ProgressType;
+  progress_delta: number;
+  percent_of_book: number;
+}
+
+export interface ReadingStats {
+  from: string;
+  to: string;
+  /** Every day from..to inclusive, ascending. */
+  days: string[];
+  sessions: StatsSession[];
+  pages_read: number;
+  books_finished: number;
 }
 
 export interface ReadingGoal {

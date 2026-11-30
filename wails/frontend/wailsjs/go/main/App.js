@@ -34,6 +34,10 @@ export function GetDailyReadingSummary(arg1) {
   return window['go']['main']['App']['GetDailyReadingSummary'](arg1);
 }
 
+export function GetReadingStats(arg1, arg2) {
+  return window['go']['main']['App']['GetReadingStats'](arg1, arg2);
+}
+
 export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }

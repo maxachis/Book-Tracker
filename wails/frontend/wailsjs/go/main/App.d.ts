@@ -18,6 +18,8 @@ export function GetDailyGoals(arg1:string):Promise<Array<model.DailyGoal>>;
 
 export function GetDailyReadingSummary(arg1:string):Promise<model.DailyReadingSummary>;
 
+export function GetReadingStats(arg1:string,arg2:string):Promise<model.ReadingStats>;
+
 export function GetSettings():Promise<model.UserSettings>;
 
 export function ListActiveBooks():Promise<Array<model.Book>>;

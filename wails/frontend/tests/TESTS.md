@@ -156,3 +156,22 @@ Tests for the feedback shown when progress is logged, kept light because pages a
 Tests for the Settings page, with the backend stubbed.
 
 - **Settings: location step**: Verifies the page shows the saved locations-per-step, saves a new value and applies it app-wide, refuses to save 0, a decimal or an empty box (showing a whole-number error), and ignores the decimal-point, comma and exponent keys.
+
+## stats.test.ts
+
+Tests for the pure chart-data logic behind the Stats page.
+
+- **resolveStatsRange**: Verifies each preset (30 days, 90 days, year) spans that many local days ending today inclusive, including across month/year boundaries, that "All time" leaves the start empty for the backend to choose, and that today defaults to the local date.
+- **buildOverallSeries**: Verifies the stacked chart gets one dataset per book with a value for every day (0 when idle), same-day sessions are summed, native-unit amounts and unit labels ride along for tooltips, and sessions outside the day list are left out.
+- **colorForBook**: Verifies neighbouring books get distinct colors and the palette cycles when there are more books than colors.
+- **segmentColor**: Verifies the overall chart's bars are one plain color except the hovered day, whose segments take each book's color.
+- **formatAmount**: Verifies amounts read "12 pages" with a space but "3%" without one, and fractions show one decimal place.
+
+## stats-view.test.ts
+
+Component tests for the Stats view with the backend and the (canvas-based) chart mocked; the chart stub in `helpers/BarChartStub.svelte` exposes the props it receives.
+
+- **Tiles**: Shows books finished and pages read from the backend.
+- **Empty state**: Shows a message and no charts when no reading is logged in the range.
+- **Range**: Starts on the last 30 days, re-requests with new from/to when the range changes, and sends an empty start for All time.
+- **Charts**: The overall chart gets one percent-of-book dataset per book, drawn as plain daily totals with the per-book breakdown shown only for the hovered day and no legend.

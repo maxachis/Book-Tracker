@@ -31,3 +31,9 @@
 - **TestUpdateSettings_LocationStepMergesWithoutDisturbingHours**: A location-step-only update keeps the hours, and an hours-only update keeps the step, since the frontend saves one setting at a time.
 - **TestGetSettings_DefaultLocationStepWhenRowMissing**: The fallback default settings carry a location step of 100, not zero.
 - **TestValidateSettings_LocationStepBounds**: Table-driven: 0, negatives and 100001 are rejected with the range error; 1 and 100000 are accepted.
+- **TestMarkBookComplete_RecordsSkippedProgressAsSession**: Table-driven: marking complete logs the remaining progress as today's session (partial and zero starting progress), and logs nothing when the book was already at its total.
+- **TestGetReadingStats_Aggregates**: Over a fixed range, returns every day, only in-range sessions ordered by date then title with percent-of-book, pages read from page-type books only, and finished books counted by local completion date.
+- **TestGetReadingStats_BooksFinishedInclusiveBounds**: Books completed on the first and last day of the range count; those one day outside do not.
+- **TestGetReadingStats_EmptyHistoryHasNonNilSlices**: With no data, sessions and days are empty non-nil slices (never JSON null) and totals are zero.
+- **TestGetReadingStats_ResolvesDefaults**: Table-driven: blank `to` becomes today; blank `from` becomes the stats start date, else the earliest session, else `to`; an explicit `from` wins over settings.
+- **TestGetReadingStats_Validation**: Table-driven: malformed `from`, malformed `to`, and `from` after `to` are rejected.

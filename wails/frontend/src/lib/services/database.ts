@@ -10,6 +10,7 @@ import {
   GetSettings,
   UpdateSettings,
   GetDailyReadingSummary,
+  GetReadingStats,
   GetBookOrder,
   SetBookOrder,
   GetDailyGoals,
@@ -23,6 +24,7 @@ import type {
   UpdateSettingsRequest,
   DailyReadingSummary,
   DailyGoal,
+  ReadingStats,
 } from "../types";
 import { DEFAULT_LOCATION_STEP } from "./countdown";
 
@@ -135,4 +137,24 @@ export async function saveDailyGoal(options: {
 }): Promise<void> {
   const { bookId, date, goal } = options;
   await SetDailyGoal({ book_id: bookId, date, start: goal.start, end: goal.end });
+}
+
+/** Reading log between two local dates (YYYY-MM-DD); an empty bound lets the backend pick its default. */
+export async function getReadingStats(options: { from: string; to: string }): Promise<ReadingStats> {
+  const raw = await GetReadingStats(options.from, options.to);
+  return {
+    from: raw.from,
+    to: raw.to,
+    days: raw.days ?? [],
+    sessions: (raw.sessions ?? []).map((s: any) => ({
+      date: s.date,
+      book_id: s.book_id,
+      title: s.title,
+      progress_type: s.progress_type,
+      progress_delta: s.progress_delta,
+      percent_of_book: s.percent_of_book,
+    })),
+    pages_read: raw.pages_read ?? 0,
+    books_finished: raw.books_finished ?? 0,
+  };
 }

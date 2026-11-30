@@ -129,6 +129,12 @@ func (a *App) GetDailyReadingSummary(date string) (model.DailyReadingSummary, er
 	return a.service.Store.GetDailyReadingSummary(date)
 }
 
+// GetReadingStats returns the Stats page data for the inclusive local-date
+// range from..to; blank bounds resolve to defaults in the service.
+func (a *App) GetReadingStats(from, to string) (model.ReadingStats, error) {
+	return a.service.GetReadingStats(from, to)
+}
+
 func (a *App) ParseCSVBooks(content string) ([]model.CSVBookRecord, error) {
 	return service.ParseCSVBooks(content)
 }
@@ -146,4 +152,3 @@ func (a *App) CheckDuplicates(records []model.CSVBookRecord) ([]model.DuplicateR
 	}
 	return service.CheckDuplicates(records, existing), nil
 }
-

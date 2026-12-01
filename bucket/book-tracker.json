@@ -1,12 +1,12 @@
 {
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A desktop book tracking application built with Wails",
   "homepage": "https://github.com/maxachis/Book-Tracker",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/maxachis/Book-Tracker/releases/download/v0.7.0/book-tracker.exe",
-      "hash": "99c31da91e57a1b61bf9dfea65f37de7928d034f0e6c6cc1976e75caea4e925a"
+      "url": "https://github.com/maxachis/Book-Tracker/releases/download/v0.8.0/book-tracker.exe",
+      "hash": "813be11491266443e77fcaf3c1760b4ff2dd72101a33471b016dc45905b3284b"
     }
   },
   "bin": "book-tracker.exe",

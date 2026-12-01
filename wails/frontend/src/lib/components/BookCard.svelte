@@ -174,8 +174,9 @@
     await submitProgressUpdate(nextProgress);
   }
 
-  /** Locations come in the hundreds, so only there does holding the tile repeat. */
-  const repeatOnHold = $derived(book.progress_type === "location");
+  /** Locations come in the hundreds, so only there does Shift turn +1 into a bigger step. */
+  const LOCATION_SHIFT_STEP = 25;
+  const shiftStep = $derived(book.progress_type === "location" ? LOCATION_SHIFT_STEP : undefined);
 
   function handleDelete() {
     if (confirm(`Are you sure you want to delete "${book.title}"?`)) {
@@ -281,7 +282,7 @@
               onRemove={(amount) => adjustProgress(-amount)}
               maxAdd={book.total_progress - book.current_progress}
               maxRemove={book.current_progress}
-              {repeatOnHold}
+              {shiftStep}
               disabled={isUpdating || book.current_progress >= book.total_progress}
               removeDisabled={isUpdating || book.current_progress <= 0}
             />

@@ -6,7 +6,6 @@ import ProgressBar from "../src/lib/components/ProgressBar.svelte";
 import BumpNumber from "../src/lib/components/BumpNumber.svelte";
 import BookCard from "../src/lib/components/BookCard.svelte";
 import type { Book, UserSettings } from "../src/lib/types";
-import { HOLD_DELAY_MS } from "../src/lib/services/holdRepeat";
 import { appState } from "../src/lib/stores/state.svelte";
 
 beforeEach(() => {
@@ -25,7 +24,7 @@ function advance(ms: number) {
 // A small -1 under the +1 tile corrects an overshoot without typing in the
 // Update box.
 describe("QuickAddTile -1", () => {
-  function renderTile(props: { removeDisabled?: boolean; maxRemove?: number; repeatOnHold?: boolean } = {}) {
+  function renderTile(props: { removeDisabled?: boolean; maxRemove?: number; shiftStep?: number } = {}) {
     const onAdd = vi.fn();
     const onRemove = vi.fn();
     const result = render(QuickAddTile, { props: { label: "+1 page", unit: "page", onAdd, onRemove, ...props } });
@@ -65,15 +64,13 @@ describe("QuickAddTile -1", () => {
     expect(badge()).toBeUndefined();
   });
 
-  it("repeats when held if holding is enabled, saving the total once, capped", async () => {
-    const { minus, onRemove, badge } = renderTile({ repeatOnHold: true, maxRemove: 15 });
-    await fireEvent.pointerDown(minus, { button: 0 });
-    advance(HOLD_DELAY_MS + 10_000);
-    expect(badge()).toBe("−15");
-    await fireEvent.pointerUp(minus);
-    await fireEvent.click(minus);
-    expect(onRemove).toHaveBeenCalledTimes(1);
+  it("takes back the larger Shift step when Shift is held, capped at what can be removed", async () => {
+    const { minus, onRemove, badge } = renderTile({ shiftStep: 25, maxRemove: 15 });
+    await fireEvent.keyDown(window, { key: "Shift" });
+    expect(minus.textContent?.trim()).toBe("−25");
+    await fireEvent.click(minus, { shiftKey: true });
     expect(onRemove).toHaveBeenCalledWith(15);
+    expect(badge()).toBe("−15");
   });
 });
 
@@ -125,13 +122,9 @@ describe("BookCard -1", () => {
     expect((getByRole("button", { name: "-1 page" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("removes a held amount on location books in one update, never below zero", async () => {
+  it("takes back 25 at a time with Shift on location books, never below zero", async () => {
     const { getByRole, onProgressUpdate } = renderCard({ progress_type: "location", current_progress: 8 });
-    const minus = getByRole("button", { name: "-1 location" });
-    await fireEvent.pointerDown(minus, { button: 0 });
-    advance(HOLD_DELAY_MS + 10_000);
-    await fireEvent.pointerUp(minus);
-    await fireEvent.click(minus);
+    await fireEvent.click(getByRole("button", { name: "-1 location" }), { shiftKey: true });
     expect(onProgressUpdate).toHaveBeenCalledTimes(1);
     expect(onProgressUpdate).toHaveBeenCalledWith(expect.objectContaining({ id: "book-1" }), 0);
   });

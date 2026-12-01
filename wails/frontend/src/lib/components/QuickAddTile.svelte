@@ -1,22 +1,21 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
-  import { HOLD_DELAY_MS, repeatStageAt } from "../services/holdRepeat";
 
   interface Props {
     /** Accessible name, e.g. "+1 page"; the -1 button reads the same with a minus. */
     label: string;
     /** Small word under the "+1", e.g. "page". */
     unit: string;
-    /** Called with how much to add: 1 for a tap, the held total after a hold. */
+    /** Called with how much to add: 1 for a click, the Shift step for a Shift-click. */
     onAdd: (amount: number) => void;
     /** Called with how much to take back, the same way. */
     onRemove?: (amount: number) => void;
-    /** The most a hold can add (what's left in the book). */
+    /** The most one press can add (what's left in the book). */
     maxAdd?: number;
-    /** The most a hold can take back (progress so far). */
+    /** The most one press can take back (progress so far). */
     maxRemove?: number;
-    /** Keep adding while held, faster over time (location books). */
-    repeatOnHold?: boolean;
+    /** How much a press counts for while Shift is held; Shift does nothing when omitted. */
+    shiftStep?: number;
     disabled?: boolean;
     removeDisabled?: boolean;
   }
@@ -28,7 +27,7 @@
     onRemove,
     maxAdd = Infinity,
     maxRemove = Infinity,
-    repeatOnHold = false,
+    shiftStep,
     disabled = false,
     removeDisabled = false,
   }: Props = $props();
@@ -37,6 +36,7 @@
 
   type Direction = "add" | "remove";
   const SIGN: Record<Direction, 1 | -1> = { add: 1, remove: -1 };
+  const SHIFT_KEY = "Shift";
 
   /** How long after the last press the running count waits before floating off. */
   const BURST_IDLE_MS = 1000;
@@ -53,10 +53,13 @@
   let idleTimer: ReturnType<typeof setTimeout> | undefined;
   let leaveTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Whether Shift is down, so the tiles can show the bigger step before the click. */
+  let shiftDown = $state(false);
+  const step = $derived(shiftDown && shiftStep ? shiftStep : 1);
+
   function clearTimers() {
     clearTimeout(idleTimer);
     clearTimeout(leaveTimer);
-    clearTimeout(holdTimer);
   }
 
   function countPress(delta: number) {
@@ -67,11 +70,9 @@
     scheduleBurstFade();
   }
 
-  /** Floats the running count off after a quiet spell (not while still held). */
+  /** Floats the running count off after a quiet spell. */
   function scheduleBurstFade() {
-    clearTimeout(idleTimer);
-    clearTimeout(leaveTimer);
-    if (holding) return;
+    clearTimers();
     idleTimer = setTimeout(() => {
       leaving = true;
       leaveTimer = setTimeout(() => {
@@ -93,58 +94,19 @@
     else onRemove?.(amount);
   }
 
-  // Holding (when enabled): after a pause the amount climbs, faster the
-  // longer it's held, and is saved once on release.
-  let holdTimer: ReturnType<typeof setTimeout> | undefined;
-  let holdDirection: Direction = "add";
-  let repeatStartedAt = 0;
-  let heldAmount = 0;
-  let holding = false;
-  /** A hold ends in a pointerup whose click must not add or remove another 1. */
-  let suppressNextClick = false;
-
-  function handlePointerDown(e: PointerEvent, direction: Direction) {
-    if (!repeatOnHold || isBlocked(direction) || e.button !== 0) return;
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-    holdDirection = direction;
-    heldAmount = 0;
-    holding = true;
-    holdTimer = setTimeout(() => {
-      repeatStartedAt = Date.now();
-      repeatTick();
-    }, HOLD_DELAY_MS);
+  /** One press's amount: the Shift step on a Shift-click, capped at what the book allows. */
+  function amountFor(options: { direction: Direction; shiftKey: boolean }): number {
+    if (!options.shiftKey || !shiftStep) return 1;
+    const limit = options.direction === "add" ? maxAdd : maxRemove;
+    return Math.min(shiftStep, limit);
   }
 
-  function repeatTick() {
-    const stage = repeatStageAt(Date.now() - repeatStartedAt);
-    const limit = holdDirection === "add" ? maxAdd : maxRemove;
-    const step = Math.min(stage.step, limit - heldAmount);
-    if (step <= 0) return;
-    heldAmount += step;
-    countPress(SIGN[holdDirection] * step);
-    holdTimer = setTimeout(repeatTick, stage.intervalMs);
-  }
-
-  function endHold() {
-    clearTimeout(holdTimer);
-    if (!holding) return;
-    holding = false;
-    if (heldAmount > 0) {
-      scheduleBurstFade();
-      suppressNextClick = true;
-      report(holdDirection, heldAmount);
-      heldAmount = 0;
-    }
-  }
-
-  function handleClick(direction: Direction) {
-    if (suppressNextClick) {
-      suppressNextClick = false;
-      return;
-    }
+  function handleClick(e: MouseEvent, direction: Direction) {
     if (isBlocked(direction)) return;
-    countPress(SIGN[direction]);
-    report(direction, 1);
+    const amount = amountFor({ direction, shiftKey: e.shiftKey });
+    if (amount <= 0) return;
+    countPress(SIGN[direction] * amount);
+    report(direction, amount);
   }
 
   // Keyboard presses get the same held look as a mouse press.
@@ -155,6 +117,16 @@
   onDestroy(clearTimers);
 </script>
 
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === SHIFT_KEY) shiftDown = true;
+  }}
+  onkeyup={(e) => {
+    if (e.key === SHIFT_KEY) shiftDown = false;
+  }}
+  onblur={() => (shiftDown = false)}
+/>
+
 <div class="tile-wrap">
   <button
     type="button"
@@ -162,15 +134,12 @@
     class:held
     aria-label={label}
     {disabled}
-    onclick={() => handleClick("add")}
-    onpointerdown={(e) => handlePointerDown(e, "add")}
-    onpointerup={endHold}
-    onpointercancel={endHold}
+    onclick={(e) => handleClick(e, "add")}
     onkeydown={handleKeyDown}
     onkeyup={() => (held = false)}
     onblur={() => (held = false)}
   >
-    <span class="plus" aria-hidden="true">+1</span>
+    <span class="plus" aria-hidden="true">+{step}</span>
     <span class="unit" aria-hidden="true">{unit}</span>
   </button>
   {#if onRemove}
@@ -179,12 +148,9 @@
       class="quick-remove"
       aria-label={removeLabel}
       disabled={removeDisabled}
-      onclick={() => handleClick("remove")}
-      onpointerdown={(e) => handlePointerDown(e, "remove")}
-      onpointerup={endHold}
-      onpointercancel={endHold}
+      onclick={(e) => handleClick(e, "remove")}
     >
-      <span aria-hidden="true">&minus;1</span>
+      <span aria-hidden="true">&minus;{step}</span>
     </button>
   {/if}
   {#if showBurst}

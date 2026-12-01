@@ -4,6 +4,8 @@
   import Dropdown from "../lib/components/Dropdown.svelte";
   import { getReadingStats } from "../lib/services/database";
   import {
+    CHART_MEASURE_OPTIONS,
+    DEFAULT_CHART_MEASURE,
     DEFAULT_STATS_RANGE,
     STATS_RANGE_OPTIONS,
     buildOverallSeries,
@@ -11,14 +13,31 @@
     formatAmount,
     formatNumber,
     resolveStatsRange,
+    type ChartMeasure,
     type StatsRangePreset,
   } from "../lib/services/stats";
   import { appState } from "../lib/stores/state.svelte";
   import type { ReadingStats } from "../lib/types";
 
-  const OVERALL_CHART_LABEL = "Daily reading, all books";
+  /** Per measure: the chart's accessible name, the panel's note, and how values read. */
+  const MEASURE_DISPLAY: Record<
+    ChartMeasure,
+    { chartLabel: string; note: string; total: (total: number) => string }
+  > = {
+    percent: {
+      chartLabel: "Daily reading, all books",
+      note: "Each day's reading as a percent of its book. Hover a day to see it by book.",
+      total: (total) => `Total: ${formatNumber(total)}% of books`,
+    },
+    pages: {
+      chartLabel: "Daily pages read, page books",
+      note: "Pages read each day. Books tracked in locations or percent aren't shown. Hover a day to see it by book.",
+      total: (total) => `Total: ${formatAmount({ value: total, unit: "pages" })}`,
+    },
+  };
 
   let preset = $state<StatsRangePreset>(DEFAULT_STATS_RANGE);
+  let measure = $state<ChartMeasure>(DEFAULT_CHART_MEASURE);
   let stats = $state<ReadingStats | null>(null);
   let loadError = $state<string | null>(null);
   // Bumped per request so a slow earlier response can't overwrite a newer one.
@@ -43,14 +62,17 @@
 
   const sessions = $derived(stats?.sessions ?? []);
   const days = $derived(stats?.days ?? []);
-  const overall = $derived(buildOverallSeries({ days, sessions }));
+  const overall = $derived(buildOverallSeries({ days, sessions, measure }));
+  const display = $derived(MEASURE_DISPLAY[measure]);
   const overallDatasets = $derived<BarChartDataset[]>(
     overall.datasets.map((d, index) => ({
       label: d.title,
       data: d.data,
       color: colorForBook(index),
       formatValue: ({ value, index: day }) =>
-        `${formatNumber(value)}% of book (${formatAmount({ value: d.nativeData[day], unit: d.unit })})`,
+        measure === "pages"
+          ? formatAmount({ value, unit: d.unit })
+          : `${formatNumber(value)}% of book (${formatAmount({ value: d.nativeData[day], unit: d.unit })})`,
     })),
   );
 
@@ -101,18 +123,39 @@
       </div>
     {:else}
       <section class="panel">
-        <h3 class="panel-title">All books</h3>
-        <p class="panel-note">Each day's reading as a percent of its book. Hover a day to see it by book.</p>
-        <div class="chart-frame">
-          <BarChart
-            labels={dayLabels}
-            datasets={overallDatasets}
-            stacked
-            breakdownOnHover
-            formatTotal={(total) => `Total: ${formatNumber(total)}% of books`}
-            ariaLabel={OVERALL_CHART_LABEL}
-          />
+        <div class="panel-head">
+          <h3 class="panel-title">{measure === "pages" ? "Page books" : "All books"}</h3>
+          <div class="measure-toggle" role="group" aria-label="Measure reading in">
+            {#each CHART_MEASURE_OPTIONS as option (option.value)}
+              <button
+                type="button"
+                class="measure-option"
+                aria-pressed={measure === option.value}
+                onclick={() => (measure = option.value)}
+              >
+                {option.label}
+              </button>
+            {/each}
+          </div>
         </div>
+        <p class="panel-note">{display.note}</p>
+        {#if overallDatasets.length === 0}
+          <div class="empty-state compact">
+            <p>No reading in pages in this range.</p>
+            <p class="empty-sub">Only books tracked in pages show here.</p>
+          </div>
+        {:else}
+          <div class="chart-frame">
+            <BarChart
+              labels={dayLabels}
+              datasets={overallDatasets}
+              stacked
+              breakdownOnHover
+              formatTotal={display.total}
+              ariaLabel={display.chartLabel}
+            />
+          </div>
+        {/if}
       </section>
     {/if}
   {/if}
@@ -189,6 +232,51 @@
     margin-bottom: 1rem;
   }
 
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .measure-toggle {
+    display: inline-flex;
+    border: 1px solid var(--border-medium);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+  }
+
+  .measure-option {
+    padding: 0.25rem 0.7rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font: inherit;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition:
+      color var(--transition-fast),
+      background var(--transition-fast);
+  }
+
+  .measure-option + .measure-option {
+    border-left: 1px solid var(--border-medium);
+  }
+
+  .measure-option:hover:not([aria-pressed="true"]) {
+    color: var(--text-secondary);
+  }
+
+  .measure-option[aria-pressed="true"] {
+    background: rgba(212, 185, 120, 0.12);
+    color: var(--gold-300);
+  }
+
+  .measure-option:focus-visible {
+    outline: 2px solid var(--gold-400);
+    outline-offset: -2px;
+  }
+
   .panel-title {
     font-family: var(--font-display);
     font-size: 1.2rem;
@@ -215,6 +303,10 @@
     padding: 3rem 2rem;
     color: var(--text-muted);
     text-align: center;
+  }
+
+  .empty-state.compact {
+    padding: 2rem 1rem;
   }
 
   .empty-icon {

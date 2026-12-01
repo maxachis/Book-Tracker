@@ -1,12 +1,13 @@
-import type { StatsSession } from "../types";
+import type { ProgressType, StatsSession } from "../types";
 import { getProgressLabel } from "./calculations";
 import { localDateISO } from "./dates";
 
-export type StatsRangePreset = "last30" | "last90" | "lastYear" | "all";
+export type StatsRangePreset = "last7" | "last30" | "last90" | "lastYear" | "all";
 
 export const DEFAULT_STATS_RANGE: StatsRangePreset = "last30";
 
 export const STATS_RANGE_OPTIONS: { value: StatsRangePreset; label: string }[] = [
+  { value: "last7", label: "Last 7 days" },
   { value: "last30", label: "Last 30 days" },
   { value: "last90", label: "Last 90 days" },
   { value: "lastYear", label: "Last year" },
@@ -15,6 +16,7 @@ export const STATS_RANGE_OPTIONS: { value: StatsRangePreset; label: string }[] =
 
 /** Days a preset spans, counting today. "all" has no fixed span. */
 const PRESET_SPAN_DAYS: Record<Exclude<StatsRangePreset, "all">, number> = {
+  last7: 7,
   last30: 30,
   last90: 90,
   lastYear: 365,
@@ -95,7 +97,7 @@ export interface OverallDataset {
   bookId: string;
   title: string;
   unit: string;
-  /** Percent of the book read each day, aligned with `labels`. */
+  /** Each day's bar value in the chosen measure (percent of book, or pages), aligned with `labels`. */
   data: number[];
   /** Amount read each day in the book's own unit, aligned with `data`. */
   nativeData: number[];
@@ -111,12 +113,33 @@ function dayIndex(days: string[]): Map<string, number> {
   return new Map(days.map((day, index) => [day, index]));
 }
 
+/**
+ * What the overall chart's bars measure: each day's reading as a percent of its
+ * book (every book), or as a page count (only books tracked in pages, since
+ * locations and percents don't convert to pages).
+ */
+export type ChartMeasure = "percent" | "pages";
+
+export const DEFAULT_CHART_MEASURE: ChartMeasure = "percent";
+
+export const CHART_MEASURE_OPTIONS: { value: ChartMeasure; label: string }[] = [
+  { value: "percent", label: "% of book" },
+  { value: "pages", label: "Pages" },
+];
+
+const PAGE_PROGRESS_TYPE: ProgressType = "page";
+
 /** Stacked-bar input: one dataset per book that has reading, a value for every day. */
-export function buildOverallSeries(options: { days: string[]; sessions: StatsSession[] }): OverallSeries {
-  const { days, sessions } = options;
+export function buildOverallSeries(options: {
+  days: string[];
+  sessions: StatsSession[];
+  measure?: ChartMeasure;
+}): OverallSeries {
+  const { days, sessions, measure = DEFAULT_CHART_MEASURE } = options;
   const index = dayIndex(days);
   const byBook = new Map<string, OverallDataset>();
   for (const s of sessions) {
+    if (measure === "pages" && s.progress_type !== PAGE_PROGRESS_TYPE) continue;
     const slot = index.get(s.date);
     if (slot === undefined) continue;
     let dataset = byBook.get(s.book_id);
@@ -130,7 +153,7 @@ export function buildOverallSeries(options: { days: string[]; sessions: StatsSes
       };
       byBook.set(s.book_id, dataset);
     }
-    dataset.data[slot] += s.percent_of_book;
+    dataset.data[slot] += measure === "pages" ? s.progress_delta : s.percent_of_book;
     dataset.nativeData[slot] += s.progress_delta;
   }
   return { labels: days, datasets: [...byBook.values()] };

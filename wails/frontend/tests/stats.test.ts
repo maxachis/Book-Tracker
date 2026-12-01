@@ -24,6 +24,13 @@ function session(overrides: Partial<StatsSession>): StatsSession {
 const DAYS = ["2026-03-01", "2026-03-02", "2026-03-03"];
 
 describe("resolveStatsRange", () => {
+  it("covers the last 7 days ending today, inclusive of both ends, across a month boundary", () => {
+    expect(resolveStatsRange({ preset: "last7", today: "2026-03-03" })).toEqual({
+      from: "2026-02-25",
+      to: "2026-03-03",
+    });
+  });
+
   it("covers the last 30 days ending today, inclusive of both ends", () => {
     expect(resolveStatsRange({ preset: "last30", today: "2026-03-31" })).toEqual({
       from: "2026-03-02",
@@ -107,6 +114,35 @@ describe("buildOverallSeries", () => {
       sessions: [session({ date: "2026-04-01" })],
     });
     expect(series.datasets).toEqual([]);
+  });
+});
+
+// Pages-only view: a straight count of pages per day. Location and percent
+// books have no page count, so they are left out rather than converted.
+describe("buildOverallSeries measured in pages", () => {
+  it("charts each page book's pages read per day", () => {
+    const series = buildOverallSeries({
+      days: DAYS,
+      measure: "pages",
+      sessions: [
+        session({ date: "2026-03-01", progress_delta: 12, percent_of_book: 4 }),
+        session({ date: "2026-03-01", progress_delta: 8, percent_of_book: 2 }),
+      ],
+    });
+    expect(series.datasets).toEqual([expect.objectContaining({ bookId: "a", data: [20, 0, 0], unit: "pages" })]);
+  });
+
+  it("leaves out location and percent books", () => {
+    const series = buildOverallSeries({
+      days: DAYS,
+      measure: "pages",
+      sessions: [
+        session({ book_id: "loc", progress_type: "location", progress_delta: 300 }),
+        session({ book_id: "pct", progress_type: "percentage", progress_delta: 5 }),
+        session({ book_id: "pg", progress_type: "page", progress_delta: 9 }),
+      ],
+    });
+    expect(series.datasets.map((d) => d.bookId)).toEqual(["pg"]);
   });
 });
 

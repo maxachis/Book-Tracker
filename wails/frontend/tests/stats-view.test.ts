@@ -73,6 +73,15 @@ describe("Stats view", () => {
     expect(backend.getReadingStats.mock.calls[1][0]).toEqual(resolveStatsRange({ preset: "last90" }));
   });
 
+  it("offers the last 7 days as a range", async () => {
+    const { getByRole, findByRole } = render(Stats);
+    await waitFor(() => expect(backend.getReadingStats).toHaveBeenCalledTimes(1));
+    await fireEvent.click(getByRole("combobox", { name: /date range/i }));
+    await fireEvent.click(await findByRole("option", { name: "Last 7 days" }));
+    await waitFor(() => expect(backend.getReadingStats).toHaveBeenCalledTimes(2));
+    expect(backend.getReadingStats.mock.calls[1][0]).toEqual(resolveStatsRange({ preset: "last7" }));
+  });
+
   // All time sends no start so the backend uses the stats start date / earliest log entry.
   it("sends an empty start date for all time", async () => {
     const { getByRole, findByRole } = render(Stats);
@@ -101,5 +110,35 @@ describe("Stats view", () => {
     const overall = chartNamed(container, "Daily reading, all books");
     expect(overall.dataset.breakdownOnHover).toBe("true");
     expect(overall.dataset.showLegend).toBe("false");
+  });
+
+  // Pages are the one unit that adds up across books, so the chart can switch
+  // to a plain pages-per-day count, at the cost of hiding location/percent books.
+  it("switches the chart to pages read per day, page books only, and back", async () => {
+    backend.stats.sessions.push({
+      date: "2026-03-02", book_id: "c", title: "Gamma", progress_type: "page", progress_delta: 12, percent_of_book: 4,
+    });
+    const { container, getByRole, findByTestId } = render(Stats);
+    await findByTestId("bar-chart");
+    const chart = () => chartData(container.querySelector<HTMLElement>('[data-testid="bar-chart"]')!);
+
+    await fireEvent.click(getByRole("button", { name: "Pages" }));
+    expect(getByRole("button", { name: "Pages" }).getAttribute("aria-pressed")).toBe("true");
+    expect(chart()).toEqual([
+      { label: "Alpha", data: [30, 0] },
+      { label: "Gamma", data: [0, 12] },
+    ]);
+
+    await fireEvent.click(getByRole("button", { name: "% of book" }));
+    expect(chart()).toHaveLength(3);
+  });
+
+  it("says so when the range has reading but none of it is in pages", async () => {
+    backend.stats.sessions = backend.stats.sessions.filter((s) => s.progress_type !== "page");
+    const { getByRole, findByTestId, findByText, queryAllByTestId } = render(Stats);
+    await findByTestId("bar-chart");
+    await fireEvent.click(getByRole("button", { name: "Pages" }));
+    await findByText(/no reading in pages/i);
+    expect(queryAllByTestId("bar-chart")).toHaveLength(0);
   });
 });

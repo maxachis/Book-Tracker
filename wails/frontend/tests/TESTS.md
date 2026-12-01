@@ -142,8 +142,8 @@ Tests for the +1 button on the Reading tab card.
 
 Tests for the feedback shown when progress is logged, kept light because pages are often logged in quick bursts.
 
-- **QuickAddTile hold to repeat** (`quick-add-hold.test.ts`): Verifies a short press adds just one; holding past the pause keeps adding, faster the longer it's held, shown in the running count and saved as one amount on release (with no extra 1 from the release's click); it stops at the most that can still be added, keeps the total if the press is cancelled, and stops counting once released; with holding off, a long press is just one. On the card, holding repeats only on location books, and a hold logs the whole amount as one update capped at the book's end.
-- **QuickAddTile -1** (`quick-remove.test.ts`): Verifies the -1 sits under the +1 tile and removes one per press, the running count shows the burst's net change (negative styled as a correction), it does nothing while disabled, and when holding is enabled it repeats and saves the capped total once. Also covers the bar marking the slice just removed, numbers dipping on a decrease, and on the card: -1 lowers progress by one, is disabled at zero, a held -1 on a location book never goes below zero, and both bars and counts animate the decrease.
+- **QuickAddTile with Shift** (`quick-add-shift.test.ts`): Verifies the tile shows its Shift step (+25) while Shift is held and +1 once released or when the window loses focus; a Shift-click adds the step, capped at what's left in the book; tiles with no Shift step (pages, percent) ignore Shift; and a long press adds just one. On the card, a Shift-click adds 25 locations on location books (capped at the book's end) and still one page on page books.
+- **QuickAddTile -1** (`quick-remove.test.ts`): Verifies the -1 sits under the +1 tile and removes one per press, the running count shows the burst's net change (negative styled as a correction), it does nothing while disabled, and with a Shift step it shows and takes back the step, capped at the progress so far. Also covers the bar marking the slice just removed, numbers dipping on a decrease, and on the card: -1 lowers progress by one, is disabled at zero, a Shift-click -1 on a location book never goes below zero, and both bars and counts animate the decrease.
 - **QuickAddTile running count**: Verifies each press adds one unit, a burst of presses shows a single running count ("+3"), the count clears a moment after the last press and restarts at +1, and presses while disabled are not counted.
 - **ProgressBar glow on change**: Verifies the slice a bar just gained lights up, a burst grows one highlight that then disappears, and there is no glow on first show or when glowing is off.
 - **BumpNumber**: Verifies the number lifts when it rises (it dips when it falls; see `quick-remove.test.ts`) but not when first shown.
@@ -161,8 +161,8 @@ Tests for the Settings page, with the backend stubbed.
 
 Tests for the pure chart-data logic behind the Stats page.
 
-- **resolveStatsRange**: Verifies each preset (30 days, 90 days, year) spans that many local days ending today inclusive, including across month/year boundaries, that "All time" leaves the start empty for the backend to choose, and that today defaults to the local date.
-- **buildOverallSeries**: Verifies the stacked chart gets one dataset per book with a value for every day (0 when idle), same-day sessions are summed, native-unit amounts and unit labels ride along for tooltips, and sessions outside the day list are left out.
+- **resolveStatsRange**: Verifies each preset (7 days, 30 days, 90 days, year) spans that many local days ending today inclusive, including across month/year boundaries, that "All time" leaves the start empty for the backend to choose, and that today defaults to the local date.
+- **buildOverallSeries**: Verifies the stacked chart gets one dataset per book with a value for every day (0 when idle), same-day sessions are summed, native-unit amounts and unit labels ride along for tooltips, and sessions outside the day list are left out. Measured in pages, it charts each page book's pages per day and leaves out location and percent books.
 - **colorForBook**: Verifies neighbouring books get distinct colors and the palette cycles when there are more books than colors.
 - **segmentColor**: Verifies the overall chart's bars are one plain color except the hovered day, whose segments take each book's color.
 - **formatAmount**: Verifies amounts read "12 pages" with a space but "3%" without one, and fractions show one decimal place.
@@ -173,5 +173,5 @@ Component tests for the Stats view with the backend and the (canvas-based) chart
 
 - **Tiles**: Shows books finished and pages read from the backend.
 - **Empty state**: Shows a message and no charts when no reading is logged in the range.
-- **Range**: Starts on the last 30 days, re-requests with new from/to when the range changes, and sends an empty start for All time.
-- **Charts**: The overall chart gets one percent-of-book dataset per book, drawn as plain daily totals with the per-book breakdown shown only for the hovered day and no legend.
+- **Range**: Starts on the last 30 days, offers the last 7 days, re-requests with new from/to when the range changes, and sends an empty start for All time.
+- **Charts**: The overall chart gets one percent-of-book dataset per book, drawn as plain daily totals with the per-book breakdown shown only for the hovered day and no legend. A "% of book" / "Pages" toggle switches it to pages read per day for page books only and back, and shows a note instead of a chart when the range has no reading in pages.

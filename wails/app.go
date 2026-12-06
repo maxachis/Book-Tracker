@@ -2,10 +2,14 @@ package main
 
 import (
 	"context"
+	goruntime "runtime"
 	"time"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 
 	"github.com/maxachis/book-tracker/wails/model"
 	"github.com/maxachis/book-tracker/wails/service"
+	"github.com/maxachis/book-tracker/wails/update"
 )
 
 // App is the root object exposed to the frontend. Every exported method
@@ -13,6 +17,12 @@ import (
 type App struct {
 	ctx     context.Context
 	service *service.Service
+
+	// Update wiring; nil/zero until setupUpdates runs, in which case every
+	// update method answers "idle" and does nothing.
+	version string
+	updater *update.Updater
+	quit    func() // closes the window; defaults to the Wails runtime quit
 }
 
 func NewApp(svc *service.Service) *App {
@@ -22,6 +32,66 @@ func NewApp(svc *service.Service) *App {
 // startup is invoked by Wails when the window is ready.
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	if a.updater != nil && goruntime.GOOS == windowsGOOS {
+		go a.updater.Check()
+	}
+}
+
+// windowsGOOS is the only platform releases publish an executable for.
+const windowsGOOS = "windows"
+
+// setupUpdates builds the updater; state changes are pushed to the frontend.
+func (a *App) setupUpdates(opts update.Options) {
+	a.version = opts.Running
+	opts.OnChange = a.emitUpdate
+	a.updater = update.New(opts)
+}
+
+// emitUpdate tells the frontend the update state changed. Before the window
+// exists (ctx unset) there is nobody to tell.
+func (a *App) emitUpdate(s update.Snapshot) {
+	if a.ctx == nil {
+		return
+	}
+	runtime.EventsEmit(a.ctx, update.EventName, s)
+}
+
+// Version returns the running version ("X.Y.Z", or "dev" for local builds).
+func (a *App) Version() string {
+	return a.version
+}
+
+// UpdateStatus returns the current auto-update state.
+func (a *App) UpdateStatus() update.Snapshot {
+	if a.updater == nil {
+		return update.Snapshot{State: update.StateIdle}
+	}
+	return a.updater.Snapshot()
+}
+
+// StartUpdate begins downloading the available update; it returns at once.
+func (a *App) StartUpdate() {
+	if a.updater != nil {
+		a.updater.Start()
+	}
+}
+
+// FinishUpdate starts the updated executable and quits this one. It does
+// nothing unless the update is ready; if relaunching fails the app stays open.
+func (a *App) FinishUpdate() error {
+	if a.updater == nil {
+		return nil
+	}
+	relaunched, err := a.updater.Finish()
+	if err != nil || !relaunched {
+		return err
+	}
+	if a.quit != nil {
+		a.quit()
+	} else {
+		runtime.Quit(a.ctx)
+	}
+	return nil
 }
 
 // GenerateBookID returns a fresh UUIDv4 for use as a new book's primary key.

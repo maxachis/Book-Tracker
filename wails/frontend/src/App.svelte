@@ -2,6 +2,9 @@
   import { onMount } from "svelte";
   import { appState } from "./lib/stores/state.svelte";
   import Navigation from "./lib/components/Navigation.svelte";
+  import UpdateBanner from "./lib/components/UpdateBanner.svelte";
+  import { updateState } from "./lib/stores/update.svelte";
+  import { Version } from "../wailsjs/go/main/App";
   import ActiveBooks from "./views/ActiveBooks.svelte";
   import CompletedBooks from "./views/CompletedBooks.svelte";
   import Today from "./views/Today.svelte";
@@ -9,9 +12,21 @@
   import Settings from "./views/Settings.svelte";
   import ImportExport from "./views/ImportExport.svelte";
 
+  let version = $state("");
+
   onMount(() => {
     appState.loadData();
+    updateState.init();
+    loadVersion();
   });
+
+  async function loadVersion() {
+    try {
+      version = await Version();
+    } catch {
+      // No Wails bridge (browser dev): the footer just omits the version.
+    }
+  }
 </script>
 
 <div class="app">
@@ -24,6 +39,8 @@
       <p class="tagline">Your reading, measured.</p>
     </div>
   </header>
+
+  <UpdateBanner />
 
   <Navigation />
 
@@ -55,6 +72,9 @@
 
   <footer class="app-footer">
     <span class="footer-rule"></span>
+    {#if version}
+      <p class="footer-version">{version === "dev" ? version : `v${version}`}</p>
+    {/if}
   </footer>
 </div>
 
@@ -265,5 +285,13 @@
     margin: 0 auto;
     height: 1px;
     background: linear-gradient(90deg, transparent, var(--border-medium), transparent);
+  }
+
+  .footer-version {
+    max-width: 1200px;
+    margin: 0.75rem auto 0;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
 </style>

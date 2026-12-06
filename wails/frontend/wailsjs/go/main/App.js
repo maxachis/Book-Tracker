@@ -105,3 +105,19 @@ export function ValidateProgressUpdate(arg1, arg2, arg3) {
 export function ValidateSettings(arg1) {
   return window['go']['main']['App']['ValidateSettings'](arg1);
 }
+
+export function Version() {
+  return window['go']['main']['App']['Version']();
+}
+
+export function UpdateStatus() {
+  return window['go']['main']['App']['UpdateStatus']();
+}
+
+export function StartUpdate() {
+  return window['go']['main']['App']['StartUpdate']();
+}
+
+export function FinishUpdate() {
+  return window['go']['main']['App']['FinishUpdate']();
+}

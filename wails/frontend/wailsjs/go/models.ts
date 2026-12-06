@@ -259,3 +259,23 @@ export namespace model {
 
 }
 
+export namespace update {
+	
+	export class Snapshot {
+	    state: string;
+	    version: string;
+	    message: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new Snapshot(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.state = source["state"];
+	        this.version = source["version"];
+	        this.message = source["message"];
+	    }
+	}
+
+}

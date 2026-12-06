@@ -175,3 +175,16 @@ Component tests for the Stats view with the backend and the (canvas-based) chart
 - **Empty state**: Shows a message and no charts when no reading is logged in the range.
 - **Range**: Starts on the last 30 days, offers the last 7 days, re-requests with new from/to when the range changes, and sends an empty start for All time.
 - **Charts**: The overall chart gets one percent-of-book dataset per book, drawn as plain daily totals with the per-book breakdown shown only for the hovered day and no legend. A "% of book" / "Pages" toggle switches it to pages read per day for page books only and back, and shows a note instead of a chart when the range has no reading in pages.
+
+## update-banner.test.ts
+
+Tests for the pure rules behind the in-app update banner.
+
+- **bannerFor**: Verifies the text and buttons for each updater state (idle hidden, available, downloading, ready, failed), that a dismissed version stays hidden, that a newer version shows again, and that unknown states show nothing.
+- **dismissalAfterNotNow**: Verifies "Not now" remembers only the version currently on offer.
+
+## update-banner-component.test.ts
+
+Tests for the update banner component and its store, with the Wails bindings mocked.
+
+- **UpdateBanner**: Verifies nothing renders when idle, Update calls StartUpdate, Not now hides the banner and persists the version, a dismissed version stays hidden on relaunch, pushed `update:changed` events drive the banner (Restart calls FinishUpdate), Try again retries, and a missing backend leaves the banner hidden.

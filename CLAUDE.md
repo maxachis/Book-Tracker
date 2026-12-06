@@ -95,7 +95,7 @@ Red → Green → Refactor. Write the failing test first, confirm it fails for t
 
 ## Releasing
 
-GitHub Actions workflow (`.github/workflows/release.yml`) builds the Windows installer on tag push. Scoop manifest auto-updates at `bucket/book-tracker.json`.
+GitHub Actions workflow (`.github/workflows/release.yml`) builds the Windows exe on tag push (version baked in via `-ldflags "-X main.version=<tag without v>"`) and publishes `book-tracker.exe` plus `SHA256SUMS.txt` to the release. Installed copies check the latest release at launch and self-update: they download the exe, verify it against `SHA256SUMS.txt`, swap it in, and offer a restart. The Wails bindings for the update methods (`Version`, `UpdateStatus`, `StartUpdate`, `FinishUpdate`) in `wails/frontend/wailsjs/` were added by hand because the Wails CLI can't regenerate them under Go 1.27 — keep them in sync with `app.go` when changing those methods.
 
 ```bash
 git tag v0.2.0

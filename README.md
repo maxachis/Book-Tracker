@@ -11,7 +11,11 @@ A desktop application for tracking your reading progress, built with Wails v2, S
 - **Statistics**: View completion rates and track your reading habits over time
 - **Import/Export**: Backup and restore your library via CSV files
 
-## Installation
+## Installing / Updating
+
+Download `book-tracker.exe` from the [Releases](https://github.com/maxachis/Book-Tracker/releases) page and run it. The app checks for new releases on launch and offers to update itself; you can also just download the newer exe.
+
+## Building from Source
 
 ### Prerequisites
 
@@ -97,7 +101,6 @@ Book-Tracker/
 │           ├── lib/services/   # Calculations & date helpers
 │           ├── lib/stores/     # Svelte 5 state
 │           └── views/          # Main views
-├── bucket/                     # Scoop manifest
 └── deprecated/src-tauri/       # Retired Tauri backend (archived)
 ```
 

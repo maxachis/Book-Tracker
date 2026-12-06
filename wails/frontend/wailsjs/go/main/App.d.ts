@@ -23,6 +23,8 @@ export function GetReadingStats(arg1:string,arg2:string):Promise<model.ReadingSt
 
 export function GetSettings():Promise<model.UserSettings>;
 
+export function GetSortPreferences():Promise<Array<model.SortPreference>>;
+
 export function ListActiveBooks():Promise<Array<model.Book>>;
 
 export function ListAllBooks():Promise<Array<model.Book>>;
@@ -44,6 +46,8 @@ export function SaveCSVFile(arg1:string,arg2:string):Promise<boolean>;
 export function SetBookOrder(arg1:Array<string>):Promise<void>;
 
 export function SetDailyGoal(arg1:model.DailyGoal):Promise<void>;
+
+export function SetSortPreference(arg1:model.SortPreference):Promise<void>;
 
 export function UpdateBook(arg1:model.UpdateBookRequest):Promise<model.Book>;
 

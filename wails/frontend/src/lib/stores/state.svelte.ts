@@ -7,6 +7,8 @@ import type {
   DailyReadingSummary,
   ReadingSortField,
   SortConfig,
+  SortField,
+  SortPreference,
 } from "../types";
 import {
   getActiveBooks,
@@ -18,13 +20,41 @@ import {
   setBookOrder,
   getDailyGoals,
   saveDailyGoal,
+  getSortPreferences,
+  saveSortPreference,
 } from "../services/database";
 import { applyCustomOrder } from "../services/ordering";
 import { calculateStatistics, defaultDailyGoal } from "../services/calculations";
-import { DEFAULT_READING_SORT, sortReadingBooks } from "../services/sorting";
+import {
+  DEFAULT_FINISHED_SORT,
+  DEFAULT_READING_SORT,
+  FINISHED_VIEW,
+  READING_VIEW,
+  resolveSortPreferences,
+  sortReadingBooks,
+} from "../services/sorting";
 import { dueClock } from "./dueClock.svelte";
 import { DEFAULT_LOCATION_STEP } from "../services/countdown";
 import { localDateISO } from "../services/dates";
+
+/** Saved sorts are a convenience: if they can't be read, the defaults apply and books still load. */
+async function loadSortPreferences(): Promise<SortPreference[]> {
+  try {
+    return await getSortPreferences();
+  } catch (e) {
+    console.error("Failed to load saved sorts", e);
+    return [];
+  }
+}
+
+/** A failed save is only logged: the sort is already on screen and works for this session. */
+async function rememberSort(preference: SortPreference): Promise<void> {
+  try {
+    await saveSortPreference(preference);
+  } catch (e) {
+    console.error(`Failed to save ${preference.view} sort`, e);
+  }
+}
 
 class AppState {
   books = $state<Book[]>([]);
@@ -39,8 +69,10 @@ class AppState {
   currentView = $state<View>("active");
   /** Book IDs in the reader's saved order. */
   customOrder = $state<string[]>([]);
-  /** How the Reading tab is sorted; kept for the session, not saved. */
+  /** How the Reading tab is sorted; saved so it is restored on the next launch. */
   readingSort = $state<SortConfig<ReadingSortField>>(DEFAULT_READING_SORT);
+  /** How the Finished tab is sorted; saved so it is restored on the next launch. */
+  finishedSort = $state<SortConfig<SortField>>(DEFAULT_FINISHED_SORT);
   isLoading = $state(true);
   error = $state<string | null>(null);
   dailyGoals = $state<Map<string, DailyGoal>>(new Map());
@@ -85,14 +117,18 @@ class AppState {
     this.error = null;
     try {
       const today = localDateISO();
-      const [activeBooks, completedBooks, settings, dailySummary, customOrder, dailyGoals] = await Promise.all([
+      const [activeBooks, completedBooks, settings, dailySummary, customOrder, dailyGoals, sortPreferences] = await Promise.all([
         getActiveBooks(),
         getCompletedBooks(),
         getSettings(),
         getDailyReadingSummary(today),
         getBookOrder(),
         getDailyGoals(today),
+        loadSortPreferences(),
       ]);
+      const sorts = resolveSortPreferences(sortPreferences);
+      this.readingSort = sorts.reading;
+      this.finishedSort = sorts.finished;
       this.dailyGoals = dailyGoals;
       this.books = activeBooks;
       this.completedBooks = completedBooks;
@@ -149,8 +185,16 @@ class AppState {
     }
   }
 
-  setReadingSort(config: SortConfig<ReadingSortField>) {
+  /** Shows the new Reading sort at once, then remembers it for next launch. */
+  async setReadingSort(config: SortConfig<ReadingSortField>) {
     this.readingSort = config;
+    await rememberSort({ view: READING_VIEW, ...config });
+  }
+
+  /** Shows the new Finished sort at once, then remembers it for next launch. */
+  async setFinishedSort(config: SortConfig<SortField>) {
+    this.finishedSort = config;
+    await rememberSort({ view: FINISHED_VIEW, ...config });
   }
 
   setView(view: View) {

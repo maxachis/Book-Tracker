@@ -129,6 +129,22 @@ export namespace model {
 	        return a;
 	    }
 	}
+	export class SortPreference {
+	    view: string;
+	    field: string;
+	    direction: string;
+
+	    static createFrom(source: any = {}) {
+	        return new SortPreference(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.view = source["view"];
+	        this.field = source["field"];
+	        this.direction = source["direction"];
+	    }
+	}
 	export class StatsSession {
 	    date: string;
 	    book_id: string;

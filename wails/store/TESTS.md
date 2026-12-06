@@ -34,3 +34,6 @@
 - **TestListStatsSessions**: Returns sessions inclusive of both range ends, ordered by date then title, with each book's title/unit and percent of the book read (0 when total is 0); an empty range yields a non-nil empty slice.
 - **TestListCompletionTimestamps**: Returns completed_at only for completed books, leaving out books still in progress.
 - **TestEarliestSessionDate**: Reports no date for an empty history and the oldest session date once sessions exist.
+- **TestGetSortPreferences_EmptyReturnsNonNilSlice**: With no saved sorts, GetSortPreferences returns an empty non-nil slice so the frontend never receives null.
+- **TestSetSortPreference**: Table-driven: a sort round-trips, each tab keeps its own, and saving a tab again replaces its earlier choice.
+- **TestSortPreferences_FileBacked_PersistsAcrossReopen**: A saved sort survives closing and reopening a file-backed DB (i.e. an app restart).

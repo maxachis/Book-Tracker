@@ -37,3 +37,4 @@
 - **TestGetReadingStats_EmptyHistoryHasNonNilSlices**: With no data, sessions and days are empty non-nil slices (never JSON null) and totals are zero.
 - **TestGetReadingStats_ResolvesDefaults**: Table-driven: blank `to` becomes today; blank `from` becomes the stats start date, else the earliest session, else `to`; an explicit `from` wins over settings.
 - **TestGetReadingStats_Validation**: Table-driven: malformed `from`, malformed `to`, and `from` after `to` are rejected.
+- **TestSetSortPreference_Validation**: Table-driven: every field each tab's menu offers is accepted and saved; Finished rejects custom and next_due; unknown views, unknown fields and unknown directions are rejected with a message naming the problem and nothing is saved.

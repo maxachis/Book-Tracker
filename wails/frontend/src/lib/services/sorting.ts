@@ -1,4 +1,13 @@
-import type { Book, ReadingSortField, SortConfig, SortField, SortOption } from "../types";
+import type {
+  Book,
+  ReadingSortField,
+  SortConfig,
+  SortDirection,
+  SortField,
+  SortOption,
+  SortPreference,
+  SortView,
+} from "../types";
 
 /** The hand-arranged order; it has no direction to flip. */
 export const CUSTOM_ORDER = "custom" satisfies ReadingSortField;
@@ -17,6 +26,41 @@ export const READING_SORT_OPTIONS: SortOption<ReadingSortField>[] = [
 ];
 
 export const DEFAULT_READING_SORT: SortConfig<ReadingSortField> = { field: CUSTOM_ORDER, direction: "asc" };
+
+export const DEFAULT_FINISHED_SORT: SortConfig<SortField> = { field: "created_at", direction: "desc" };
+
+/** Tab names as the backend stores them. */
+export const READING_VIEW = "reading" satisfies SortView;
+export const FINISHED_VIEW = "finished" satisfies SortView;
+
+const SORT_DIRECTIONS: readonly SortDirection[] = ["asc", "desc"];
+
+export interface TabSorts {
+  reading: SortConfig<ReadingSortField>;
+  finished: SortConfig<SortField>;
+}
+
+function parseSort<F extends string>(
+  saved: SortPreference | undefined,
+  { options, fallback }: { options: SortOption<F>[]; fallback: SortConfig<F> }
+): SortConfig<F> {
+  const field = options.find((o) => o.value === saved?.field)?.value;
+  const direction = SORT_DIRECTIONS.find((d) => d === saved?.direction);
+  return field && direction ? { field, direction } : fallback;
+}
+
+/**
+ * Turns the saved rows into each tab's sort. A row naming a tab, field or
+ * direction this build doesn't know (or a field the tab doesn't offer) is
+ * ignored, so a stale row can never break the list.
+ */
+export function resolveSortPreferences(saved: SortPreference[]): TabSorts {
+  const forView = (view: SortView) => saved.findLast((p) => p.view === view);
+  return {
+    reading: parseSort(forView(READING_VIEW), { options: READING_SORT_OPTIONS, fallback: DEFAULT_READING_SORT }),
+    finished: parseSort(forView(FINISHED_VIEW), { options: FINISHED_SORT_OPTIONS, fallback: DEFAULT_FINISHED_SORT }),
+  };
+}
 
 /** A value to compare by, or null when the book has none (it then sorts last). */
 type SortKey = (book: Book) => number | string | null;

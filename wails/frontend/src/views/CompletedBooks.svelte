@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Book, CreateBookRequest, UpdateBookRequest, SortConfig } from "../lib/types";
+  import type { Book, CreateBookRequest, UpdateBookRequest } from "../lib/types";
   import { appState } from "../lib/stores/state.svelte";
   import { updateBook, deleteBook, markBookIncomplete } from "../lib/services/database";
   import BookList from "../lib/components/BookList.svelte";
@@ -7,11 +7,10 @@
 
   let showForm = $state(false);
   let editingBook = $state<Book | undefined>(undefined);
-  let sortConfig = $state<SortConfig>({ field: "created_at", direction: "desc" });
 
   const sortedBooks = $derived(() => {
     return [...appState.completedBooks].sort((a, b) => {
-      const { field, direction } = sortConfig;
+      const { field, direction } = appState.finishedSort;
       const multiplier = direction === "asc" ? 1 : -1;
 
       switch (field) {
@@ -89,8 +88,8 @@
   <BookList
     books={sortedBooks()}
     settings={appState.settings}
-    {sortConfig}
-    onSort={(config) => (sortConfig = config)}
+    sortConfig={appState.finishedSort}
+    onSort={(config) => appState.setFinishedSort(config)}
     onEdit={handleEdit}
     onDelete={handleDelete}
     onProgressUpdate={handleProgressUpdate}

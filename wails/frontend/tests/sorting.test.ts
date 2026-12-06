@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "../src/lib/types";
-import { sortReadingBooks } from "../src/lib/services/sorting";
+import {
+  DEFAULT_FINISHED_SORT,
+  DEFAULT_READING_SORT,
+  resolveSortPreferences,
+  sortReadingBooks,
+} from "../src/lib/services/sorting";
 
 function book(id: string, overrides: Partial<Book> = {}): Book {
   return {
@@ -101,5 +106,48 @@ describe("sortReadingBooks", () => {
     const books = [book("b", { title: "B" }), book("a", { title: "A" })];
     sortReadingBooks(books, { config: { field: "title", direction: "asc" }, nextDueAt: noDeadlines });
     expect(ids(books)).toEqual(["b", "a"]);
+  });
+});
+
+// Saved rows come from a database that outlives any one release, so a row this
+// build doesn't recognise must fall back to the default rather than break the list.
+describe("resolveSortPreferences", () => {
+  it("uses the defaults when nothing is saved", () => {
+    expect(resolveSortPreferences([])).toEqual({
+      reading: DEFAULT_READING_SORT,
+      finished: DEFAULT_FINISHED_SORT,
+    });
+  });
+
+  it("applies each saved sort to its own tab", () => {
+    const resolved = resolveSortPreferences([
+      { view: "reading", field: "next_due", direction: "desc" },
+      { view: "finished", field: "title", direction: "asc" },
+    ]);
+    expect(resolved.reading).toEqual({ field: "next_due", direction: "desc" });
+    expect(resolved.finished).toEqual({ field: "title", direction: "asc" });
+  });
+
+  it.each([
+    { name: "unknown view", pref: { view: "stats", field: "title", direction: "asc" } },
+    { name: "unknown field", pref: { view: "reading", field: "author", direction: "asc" } },
+    { name: "unknown direction", pref: { view: "reading", field: "title", direction: "sideways" } },
+    // Custom order only exists on the Reading tab.
+    { name: "a field the tab does not offer", pref: { view: "finished", field: "custom", direction: "asc" } },
+    { name: "next_due on the Finished tab", pref: { view: "finished", field: "next_due", direction: "asc" } },
+  ])("ignores a saved sort with $name", ({ pref }) => {
+    expect(resolveSortPreferences([pref])).toEqual({
+      reading: DEFAULT_READING_SORT,
+      finished: DEFAULT_FINISHED_SORT,
+    });
+  });
+
+  it("keeps a valid sort for one tab when the other tab's row is bad", () => {
+    const resolved = resolveSortPreferences([
+      { view: "reading", field: "bogus", direction: "asc" },
+      { view: "finished", field: "progress", direction: "desc" },
+    ]);
+    expect(resolved.reading).toEqual(DEFAULT_READING_SORT);
+    expect(resolved.finished).toEqual({ field: "progress", direction: "desc" });
   });
 });

@@ -51,6 +51,16 @@ export type SortField = "target_date" | "title" | "progress" | "created_at";
 export type ReadingSortField = SortField | "custom" | "next_due";
 export type SortDirection = "asc" | "desc";
 
+/** The tabs whose sort is remembered between launches. */
+export type SortView = "reading" | "finished";
+
+/** A sort as saved by the backend; values are untrusted until validated. */
+export interface SortPreference {
+  view: string;
+  field: string;
+  direction: string;
+}
+
 export interface SortConfig<F extends string = SortField> {
   field: F;
   direction: SortDirection;

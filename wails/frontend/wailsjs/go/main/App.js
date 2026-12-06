@@ -42,6 +42,10 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
+export function GetSortPreferences() {
+  return window['go']['main']['App']['GetSortPreferences']();
+}
+
 export function ListActiveBooks() {
   return window['go']['main']['App']['ListActiveBooks']();
 }
@@ -84,6 +88,10 @@ export function SetBookOrder(arg1) {
 
 export function SetDailyGoal(arg1) {
   return window['go']['main']['App']['SetDailyGoal'](arg1);
+}
+
+export function SetSortPreference(arg1) {
+  return window['go']['main']['App']['SetSortPreference'](arg1);
 }
 
 export function UpdateBook(arg1) {

@@ -46,3 +46,10 @@ CREATE TABLE IF NOT EXISTS daily_goals (
     end_progress INTEGER NOT NULL,
     PRIMARY KEY (book_id, date)
 );
+
+-- Migration 7: last sort chosen on each tab (reading, finished)
+CREATE TABLE IF NOT EXISTS sort_preferences (
+    view TEXT PRIMARY KEY,
+    field TEXT NOT NULL,
+    direction TEXT NOT NULL
+);

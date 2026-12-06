@@ -15,6 +15,8 @@ import {
   SetBookOrder,
   GetDailyGoals,
   SetDailyGoal,
+  GetSortPreferences,
+  SetSortPreference,
 } from "../../../wailsjs/go/main/App";
 import type {
   Book,
@@ -25,6 +27,7 @@ import type {
   DailyReadingSummary,
   DailyGoal,
   ReadingStats,
+  SortPreference,
 } from "../types";
 import { DEFAULT_LOCATION_STEP } from "./countdown";
 
@@ -109,6 +112,14 @@ export async function getBookOrder(): Promise<string[]> {
 
 export async function setBookOrder(bookIds: string[]): Promise<void> {
   await SetBookOrder(bookIds);
+}
+
+export async function getSortPreferences(): Promise<SortPreference[]> {
+  return (await GetSortPreferences()) ?? [];
+}
+
+export async function saveSortPreference(preference: SortPreference): Promise<void> {
+  await SetSortPreference(preference);
 }
 
 export async function getDailyReadingSummary(date: string): Promise<DailyReadingSummary> {

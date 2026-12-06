@@ -83,6 +83,14 @@ Tests for the sort control shared by the Finished and Reading tabs.
 Tests for how the Reading tab's sort options order books.
 
 - **sortReadingBooks**: Verifies Custom keeps the hand-arranged order; title, date added, fraction read, target date and next-page-due sorts honor direction; undated and goal-met books go last either way; ties keep the custom order; and the input list is left untouched.
+- **resolveSortPreferences**: Verifies defaults when nothing is saved, each saved sort landing on its own tab, and that rows with an unknown view, field, direction, or a field the tab does not offer fall back to that tab's default without affecting the other tab.
+
+## sort-persistence.test.ts
+
+Tests that each tab's sort is remembered across launches, with the Wails bindings mocked.
+
+- **Restoring on load**: Saved Reading and Finished sorts are applied, defaults stay when nothing is saved or values are unrecognised, and a failure to read the saved sorts still loads books with default sorts.
+- **Saving a change**: Changing the Reading or Finished sort shows it at once and saves it under the matching view; a failed save is logged and leaves the new sort on screen.
 
 ## active-books.test.ts
 

@@ -145,6 +145,16 @@ func (a *App) SetBookOrder(ids []string) error {
 	return a.service.Store.SetBookOrder(ids)
 }
 
+// GetSortPreferences returns the sort last chosen on each tab.
+func (a *App) GetSortPreferences() ([]model.SortPreference, error) {
+	return a.service.GetSortPreferences()
+}
+
+// SetSortPreference remembers the sort chosen on a tab.
+func (a *App) SetSortPreference(p model.SortPreference) error {
+	return a.service.SetSortPreference(p)
+}
+
 // GetDailyGoals returns the goals saved for a local date (YYYY-MM-DD).
 func (a *App) GetDailyGoals(date string) ([]model.DailyGoal, error) {
 	return a.service.GetDailyGoals(date)

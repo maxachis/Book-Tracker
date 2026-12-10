@@ -33,6 +33,7 @@ Tests for the shared daily-goal math used by both the sidebar and the book card.
 
 - **defaultDailyGoal**: Verifies the default goal starts at current progress, aims for the target-date pace (or 10% of what remains without one), and never runs past the book's total.
 - **dailyGoalPercentage**: Verifies today's progress percentage is clamped to 0–100 and that an empty range counts as complete.
+- **splitTodaysProgress**: Verifies the Overall Progress bar's split at the Daily Goal's Start: before-today and today shares of the book, how much was read today, and that progress behind the day's start or a zero-total book never draws a today stretch.
 
 ## editable-field.test.ts
 

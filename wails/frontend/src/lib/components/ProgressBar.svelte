@@ -4,9 +4,14 @@
     showLabel?: boolean;
     /** Light up the slice just added (or show the slice just removed) when the bar changes. */
     glowOnChange?: boolean;
+    /**
+     * Where today began, as a percentage. When given, progress before it is
+     * drawn dim and today's stretch bright, so the day's reading stands out.
+     */
+    dayStartPercentage?: number;
   }
 
-  let { percentage, showLabel = true, glowOnChange = false }: Props = $props();
+  let { percentage, showLabel = true, glowOnChange = false, dayStartPercentage }: Props = $props();
 
   /** How long a highlight lasts; changes within it extend the same highlight. */
   const GLOW_MS = 900;
@@ -14,6 +19,13 @@
   const MIN_GLOW_WIDTH_PCT = 0.6;
 
   const clampedPercentage = $derived(Math.min(100, Math.max(0, percentage)));
+  const isComplete = $derived(clampedPercentage >= 100);
+  /** Today's stretch, or null when the bar isn't split (or is complete, which stays all green). */
+  const todaySegment = $derived.by(() => {
+    if (dayStartPercentage === undefined || isComplete) return null;
+    const from = Math.min(clampedPercentage, Math.max(0, dayStartPercentage));
+    return { from, width: clampedPercentage - from };
+  });
 
   // svelte-ignore state_referenced_locally
   let previous = clampedPercentage;
@@ -44,11 +56,22 @@
   <div class="progress-bar">
     <div
       class="progress-fill"
-      class:complete={clampedPercentage >= 100}
+      class:complete={isComplete}
+      class:before-today={!!todaySegment}
       style="width: {clampedPercentage}%"
     >
       <div class="progress-shine"></div>
     </div>
+    {#if todaySegment}
+      <div
+        class="progress-today"
+        class:from-start={todaySegment.from <= 0}
+        style:left="{todaySegment.from}%"
+        style:width="{todaySegment.width}%"
+      >
+        <div class="progress-shine"></div>
+      </div>
+    {/if}
     {#if glow}
       {#key glow.key}
         <div
@@ -61,7 +84,7 @@
     {/if}
   </div>
   {#if showLabel}
-    <span class="progress-label" class:complete={clampedPercentage >= 100}>
+    <span class="progress-label" class:complete={isComplete}>
       {Math.round(clampedPercentage)}%
     </span>
   {/if}
@@ -89,6 +112,28 @@
     transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     position: relative;
     overflow: hidden;
+  }
+
+  /* Split bar: reading before today sinks to bronze, today's pages brighten toward cream. */
+  .progress-fill.before-today {
+    background: linear-gradient(90deg, #5a4720, #7d6429);
+  }
+
+  .progress-today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, var(--gold-400), var(--gold-100));
+    border-radius: 0 3px 3px 0;
+    overflow: hidden;
+    pointer-events: none;
+    transition:
+      left 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+      width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .progress-today.from-start {
+    border-radius: 3px;
   }
 
   /* The slice a press just added glows, then settles into the bar. */

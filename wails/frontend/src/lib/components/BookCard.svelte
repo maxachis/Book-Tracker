@@ -15,6 +15,7 @@
     getProgressLabel,
     defaultDailyGoal,
     dailyGoalPercentage as computeDailyGoalPercentage,
+    splitTodaysProgress,
   } from "../services/calculations";
   import { appState } from "../stores/state.svelte";
   import { formatLocalDate } from "../services/dates";
@@ -114,6 +115,7 @@
   );
 
   const dailyGoalPercentage = $derived(computeDailyGoalPercentage(book.current_progress, dailyGoal));
+  const todaysSplit = $derived(splitTodaysProgress(book, dailyGoal.start));
 
 
   /**
@@ -223,12 +225,20 @@
       <div class="progress-panel panel-overall">
         <h4 class="panel-title">Overall Progress</h4>
         <div class="book-progress">
-          <ProgressBar {percentage} showLabel={false} glowOnChange />
+          <ProgressBar
+            {percentage}
+            showLabel={false}
+            glowOnChange
+            dayStartPercentage={todaysSplit.beforeTodayPercentage}
+          />
           <p class="progress-text">
             {#if book.progress_type === "percentage"}
               <BumpNumber value={book.current_progress} />%
             {:else}
               <BumpNumber value={book.current_progress} /> / {book.total_progress} {progressLabel}
+            {/if}
+            {#if todaysSplit.readToday > 0}
+              · <span class="read-today">+{todaysSplit.readToday}{book.progress_type === "percentage" ? "%" : ""} today</span>
             {/if}
           </p>
         </div>
@@ -495,6 +505,11 @@
     font-size: 0.8rem;
     color: var(--text-secondary);
     font-variant-numeric: tabular-nums;
+  }
+
+  .read-today {
+    color: var(--gold-200);
+    font-weight: 600;
   }
 
   .progress-input-group {

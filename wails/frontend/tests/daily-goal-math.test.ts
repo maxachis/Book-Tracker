@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultDailyGoal, dailyGoalPercentage } from "../src/lib/services/calculations";
+import { defaultDailyGoal, dailyGoalPercentage, splitTodaysProgress } from "../src/lib/services/calculations";
 import type { Book, UserSettings } from "../src/lib/types";
 
 function createBook(overrides: Partial<Book> = {}): Book {
@@ -65,5 +65,51 @@ describe("dailyGoalPercentage", () => {
 
   it("treats an empty range as already complete", () => {
     expect(dailyGoalPercentage(100, { start: 100, end: 100 })).toBe(100);
+  });
+});
+
+// The Overall Progress bar colors what was read before today apart from what
+// was read today; the Daily Goal's Start is where today began.
+describe("splitTodaysProgress", () => {
+  it("splits progress into what came before today and what was read today", () => {
+    expect(splitTodaysProgress(createBook({ current_progress: 150, total_progress: 300 }), 120)).toEqual({
+      beforeTodayPercentage: 40,
+      todayPercentage: 10,
+      readToday: 30,
+    });
+  });
+
+  it("reports nothing read today when progress has not moved past the day's start", () => {
+    expect(splitTodaysProgress(createBook({ current_progress: 120, total_progress: 300 }), 120)).toEqual({
+      beforeTodayPercentage: 40,
+      todayPercentage: 0,
+      readToday: 0,
+    });
+  });
+
+  // Taking pages back below the day's start (or editing Start above current)
+  // must not draw a "before today" stretch longer than the bar itself.
+  it("caps the before-today stretch at current progress when progress is behind the day's start", () => {
+    expect(splitTodaysProgress(createBook({ current_progress: 90, total_progress: 300 }), 120)).toEqual({
+      beforeTodayPercentage: 30,
+      todayPercentage: 0,
+      readToday: 0,
+    });
+  });
+
+  it("counts everything as read today when the day started at the beginning", () => {
+    expect(splitTodaysProgress(createBook({ current_progress: 30, total_progress: 300 }), 0)).toEqual({
+      beforeTodayPercentage: 0,
+      todayPercentage: 10,
+      readToday: 30,
+    });
+  });
+
+  it("shows an empty bar for a book with no total", () => {
+    expect(splitTodaysProgress(createBook({ current_progress: 0, total_progress: 0 }), 0)).toEqual({
+      beforeTodayPercentage: 0,
+      todayPercentage: 0,
+      readToday: 0,
+    });
   });
 });

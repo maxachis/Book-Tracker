@@ -168,6 +168,32 @@ export function dailyGoalPercentage(currentProgress: number, goal: DailyGoal): n
   return Math.min(100, Math.max(0, ((currentProgress - goal.start) / range) * 100));
 }
 
+export interface TodaysProgressSplit {
+  /** Share of the book read before today, as a percentage of the total. */
+  beforeTodayPercentage: number;
+  /** Share of the book read today, as a percentage of the total. */
+  todayPercentage: number;
+  /** Units (pages, locations or percent) read today. */
+  readToday: number;
+}
+
+/**
+ * Splits a book's progress at where today began (the Daily Goal's Start), so
+ * the Overall Progress bar can color today's reading apart from earlier reading.
+ */
+export function splitTodaysProgress(book: Book, dayStart: number): TodaysProgressSplit {
+  const beforeToday = Math.min(book.current_progress, Math.max(0, dayStart));
+  const readToday = book.current_progress - beforeToday;
+  if (book.total_progress <= 0) {
+    return { beforeTodayPercentage: 0, todayPercentage: 0, readToday: 0 };
+  }
+  return {
+    beforeTodayPercentage: (beforeToday / book.total_progress) * 100,
+    todayPercentage: (readToday / book.total_progress) * 100,
+    readToday,
+  };
+}
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /** Without a target date, each day's goal is a tenth of what's left: spread over 10 days. */
